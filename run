@@ -1,4 +1,8 @@
-# avoid library load issue
+# Avoid library load issues on some Linux setups
 # export LIBGL_ALWAYS_INDIRECT=yes
 
-python Henon/Main.py
+if [ -x ".venv/bin/python" ]; then
+    exec .venv/bin/python Henon/Main.py
+else
+    exec python3 Henon/Main.py
+fi

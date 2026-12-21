@@ -1,10 +1,9 @@
-cd Henon
-del *.c
-del *.pyc
-del *.pyd
-rmdir build /s /q
-rmdir dist /s /q
-rmdir Henon.egg-info /s /q
-rmdir __pycache__ /s /q
-"C:\WinPython\python-3.7.7.amd64\python.exe" -m cProfile -s tottime Main.py
+@echo off
+rem Profile the Henon browser with the project virtual environment.
+cd /d "%~dp0"
+if exist ".venv\Scripts\python.exe" (
+    ".venv\Scripts\python.exe" -m cProfile -s tottime Henon\Main.py
+) else (
+    python -m cProfile -s tottime Henon\Main.py
+)
 pause

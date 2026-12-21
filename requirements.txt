@@ -1,0 +1,9 @@
+# Core GUI and numerical dependencies
+PyQt6>=6.0
+numpy>=1.24
+
+# Optional OpenCL backend; remove this line for a CPU-only installation
+pyopencl>=2022.1
+
+# Test runner (the suite also supports standard-library unittest)
+pytest>=7.0

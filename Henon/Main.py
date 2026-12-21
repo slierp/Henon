@@ -1,38 +1,46 @@
 # -*- coding: utf-8 -*-
-# Warning: If you run the program in Spyder or some other interactive console then multiprocessing will not work
+"""Application entry point for the H\u00e9non browser.
 
-from PyQt5 import QtWidgets, QtCore, QtGui
-from MainGui import MainGui
+Works both as ``python Henon/Main.py`` (direct script execution) and
+``python -m Henon.Main`` (package execution).
+"""
+
 import sys
-import HenonResources
-import multiprocessing as mp
-    
-if __name__ == "__main__":
-    mp.freeze_support() # needed for Windows support
+
+
+def _ensure_package_importable():
+    """Allow direct script execution from the Henon directory."""
+    if __package__ in (None, ""):
+        import os
+        repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        if repo_root not in sys.path:
+            sys.path.insert(0, repo_root)
+
+
+_ensure_package_importable()
+
+from multiprocessing import freeze_support  # noqa: E402
+
+from PyQt6 import QtWidgets  # noqa: E402
+
+from Henon.main_window import MainWindow  # noqa: E402
+
+
+def main():
+    freeze_support()  # required for frozen builds with multiprocessing
     app = QtWidgets.QApplication.instance()
-    if not app:
-        # if no other PyQt program is running (such as the IDE) create a new instance
+    if app is None:
         app = QtWidgets.QApplication(sys.argv)
-           
-    app.setStyle("Fusion")
-    
-    palette = QtGui.QPalette()
-    palette.setColor(QtGui.QPalette.Window, QtGui.QColor(0,0,0))
-    palette.setColor(QtGui.QPalette.WindowText, QtCore.Qt.white)
-    palette.setColor(QtGui.QPalette.Base, QtGui.QColor(53,53,53))
-    palette.setColor(QtGui.QPalette.AlternateBase, QtGui.QColor(0,0,0))
-    palette.setColor(QtGui.QPalette.ToolTipBase, QtCore.Qt.white)
-    palette.setColor(QtGui.QPalette.ToolTipText, QtCore.Qt.white)
-    palette.setColor(QtGui.QPalette.Text, QtCore.Qt.white)
-    palette.setColor(QtGui.QPalette.Button, QtGui.QColor(53,53,53))
-    palette.setColor(QtGui.QPalette.ButtonText, QtCore.Qt.white)
-    palette.setColor(QtGui.QPalette.BrightText, QtCore.Qt.red)
-         
-    palette.setColor(QtGui.QPalette.Highlight, QtGui.QColor(255,79,0))
-    palette.setColor(QtGui.QPalette.HighlightedText, QtCore.Qt.black)
-    app.setPalette(palette)
-    
-    window = MainGui()        
+    app.setStyle("Fusion")  # follow the native colour scheme
+    window = MainWindow()
     window.show()
-    app.exec_()
-    sys.exit()    
+    try:
+        return app.exec()
+    finally:
+        # Guarantee worker/thread cleanup even when the event loop ends
+        # without a window close event (app.quit(), KeyboardInterrupt).
+        window.shutdown()
+
+
+if __name__ == "__main__":
+    sys.exit(main())
