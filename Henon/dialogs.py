@@ -131,6 +131,7 @@ class HelpDialog(QtWidgets.QDialog):
 
         self.setMinimumHeight(576)
         self.setMinimumWidth(760)
+        layout.activate()
 
 class SettingsDialog(QtWidgets.QDialog):
     """Tabbed settings dialog with transactional (OK-only) application.
@@ -162,6 +163,7 @@ class SettingsDialog(QtWidgets.QDialog):
         layout.addWidget(button_box)
 
         self.setMinimumWidth(560)
+        layout.activate()
 
     # ------------------------------------------------------------------
     # Widget helpers
@@ -601,6 +603,7 @@ class AxisScaleDialog(QtWidgets.QDialog):
         button_box.rejected.connect(self.reject)
         layout.addWidget(button_box)
         self.setMinimumWidth(420)
+        layout.activate()
 
     @staticmethod
     def _double_spin(value, low, high, decimals=4):

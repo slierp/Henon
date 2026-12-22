@@ -9,7 +9,10 @@ import os
 import time
 import unittest
 
+from Henon.font_config import configure_font_database  # noqa: E402
+
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+configure_font_database()
 
 import multiprocessing as mp  # noqa: E402
 import numpy as np  # noqa: E402

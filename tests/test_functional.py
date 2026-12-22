@@ -14,7 +14,10 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from Henon.font_config import configure_font_database  # noqa: E402
+
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+configure_font_database()
 
 import multiprocessing as mp  # noqa: E402
 import numpy as np  # noqa: E402
@@ -94,6 +97,19 @@ class AttractorLifecycleTests(FunctionalTestCase):
                            "the initial attractor was not drawn")
         self.assertIsNotNone(window.henon_widget.pixmap())
         self.assertEqual(mp.active_children(), [])
+
+    def test_status_bar_clears_when_calculation_finishes(self):
+        window = self.make_window()
+        window.restart_calculation()
+        self.assertEqual(window.statusBar().currentMessage(),
+                         "Calculating…")
+        settled = pump(
+            self.app,
+            lambda: (window._controller is None and
+                     window.henon_widget.window_representation.sum() > 0),
+            timeout_s=20.0)
+        self.assertTrue(settled, "redraw did not complete")
+        self.assertEqual(window.statusBar().currentMessage(), "")
 
     def test_redraw_stop_restart_is_clean_and_non_blocking(self):
         window = self.make_window()
@@ -179,6 +195,8 @@ class AttractorLifecycleTests(FunctionalTestCase):
         window.toggle_orbit_mode(True)
         self.assertTrue(s.orbit_mode)
         self.assertTrue(window.action_orbit.isChecked())
+        self.assertEqual((s.xleft, s.xright, s.ybottom, s.ytop),
+                         (0.9, 1.4, -0.4, 0.4))
         settled = pump(self.app, lambda: window._controller is None,
                        timeout_s=30.0)
         self.assertTrue(settled, "orbit calculation did not finish")

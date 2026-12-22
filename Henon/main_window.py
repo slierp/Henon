@@ -58,6 +58,9 @@ class MainWindow(QtWidgets.QMainWindow):
 
         self._create_menu()
         self._create_central_widget()
+        # Activate the top-level layout before the first show. Qt's offscreen
+        # platform otherwise warns about propagateSizeHints().
+        self.layout().activate()
 
         self.henon_widget.resize_settled.connect(self._on_resize_settled)
         if self._opencl_notice:
@@ -298,6 +301,9 @@ class MainWindow(QtWidgets.QMainWindow):
             return
         self._animation_running = False
         if not message:
+            # Normal calculations use an empty result message.  Clear the
+            # temporary progress text instead of leaving it in the status bar.
+            self.statusBar().clearMessage()
             return
         if (self._calc_backend == "opencl" and
                 "finished in" not in message and
@@ -383,11 +389,23 @@ class MainWindow(QtWidgets.QMainWindow):
         self.initialize_calculation()
 
     def _initial_orbit_view(self):
+        """Return the useful default view for the selected orbit axes.
+
+        These are the ranges used by the legacy bifurcation-map mode.  The
+        horizontal axis is a parameter, while the vertical axis is either x
+        or y; keeping those choices independent avoids showing a parameter
+        sweep with an unrelated attractor-coordinate range.
+        """
         s = self._settings
         if s.orbit_parameter:
-            return (-2.0, 2.0, s.ybottom if s.ybottom < s.ytop else -0.4,
-                    s.ytop if s.ytop > s.ybottom else 0.4)
-        return (-2.0, 2.0, -0.4, 0.4)
+            xleft, xright = 0.9, 1.4       # parameter a
+        else:
+            xleft, xright = -0.3, 0.3      # parameter b
+        if s.orbit_coordinate:
+            ybottom, ytop = -0.4, 0.4      # y-coordinate
+        else:
+            ybottom, ytop = -1.5, 1.5      # x-coordinate
+        return (xleft, xright, ybottom, ytop)
 
     def zoom_to_widget_rect(self, begin: QtCore.QPoint,
                             end: QtCore.QPoint):
@@ -574,13 +592,18 @@ class MainWindow(QtWidgets.QMainWindow):
             return
         orbit_mode_changed = (new_settings.orbit_mode !=
                               self._settings.orbit_mode)
+        orbit_selection_changed = (
+            new_settings.orbit_mode and
+            (new_settings.orbit_parameter != self._settings.orbit_parameter or
+             new_settings.orbit_coordinate !=
+             self._settings.orbit_coordinate))
         supersampling_changed = (new_settings.super_sampling !=
                                  self._settings.super_sampling)
         self._animation_running = False
         self._settings = new_settings
         self.action_benchmark.setChecked(self._settings.benchmark)
         self.action_orbit.setChecked(self._settings.orbit_mode)
-        if orbit_mode_changed:
+        if orbit_mode_changed or orbit_selection_changed:
             self._previous_views.clear()
             if self._settings.orbit_mode:
                 self._apply_view(*self._initial_orbit_view(),

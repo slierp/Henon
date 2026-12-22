@@ -3,7 +3,10 @@
 
 import os
 
+from Henon.font_config import configure_font_database  # noqa: E402
+
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+configure_font_database()
 
 import tempfile  # noqa: E402
 import unittest  # noqa: E402
@@ -77,6 +80,44 @@ class QtRegressionTests(unittest.TestCase):
                   window._settings.ybottom, window._settings.ytop)
         for got, want in zip(actual, expected):
             self.assertAlmostEqual(got, want)
+
+    def test_orbit_initial_views_match_legacy_defaults(self):
+        window = self.make_window()
+        window.initialize_calculation = mock.Mock()
+        settings = window._settings
+        cases = (
+            (True, True, (0.9, 1.4, -0.4, 0.4)),
+            (True, False, (0.9, 1.4, -1.5, 1.5)),
+            (False, True, (-0.3, 0.3, -0.4, 0.4)),
+            (False, False, (-0.3, 0.3, -1.5, 1.5)),
+        )
+        for parameter, coordinate, expected in cases:
+            with self.subTest(parameter=parameter, coordinate=coordinate):
+                settings.orbit_parameter = parameter
+                settings.orbit_coordinate = coordinate
+                self.assertEqual(window._initial_orbit_view(), expected)
+
+    def test_changing_orbit_selection_restores_its_default_view(self):
+        window = self.make_window()
+        window.initialize_calculation = mock.Mock()
+        old_settings = window._settings
+        old_settings.orbit_mode = True
+        old_settings.xleft, old_settings.xright = -2.0, 2.0
+        old_settings.ybottom, old_settings.ytop = -10.0, 10.0
+        new_settings = old_settings.copy()
+        new_settings.orbit_parameter = False
+        new_settings.orbit_coordinate = False
+        dialog = mock.Mock()
+        dialog.exec.return_value = QtWidgets.QDialog.DialogCode.Accepted
+        dialog.result = new_settings
+        with mock.patch("Henon.main_window.SettingsDialog",
+                        return_value=dialog):
+            window.open_settings_dialog()
+        self.assertEqual(
+            (new_settings.xleft, new_settings.xright,
+             new_settings.ybottom, new_settings.ytop),
+            (-0.3, 0.3, -1.5, 1.5))
+        window.initialize_calculation.assert_called_once_with()
 
     def test_axis_dialog_preserves_deep_view(self):
         settings = Settings()

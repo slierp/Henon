@@ -20,6 +20,9 @@ def _ensure_package_importable():
 _ensure_package_importable()
 
 from multiprocessing import freeze_support  # noqa: E402
+from Henon.font_config import configure_font_database  # noqa: E402
+
+configure_font_database()
 
 from PyQt6 import QtWidgets  # noqa: E402
 
